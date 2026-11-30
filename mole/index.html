@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bop the Mole</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+.wrap{position:relative;width:min(92vw,460px)}
+.field{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#2f6b3a;padding:16px;border-radius:var(--radius)}
+.hole{position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,#1d1208 55%,#4a2f17 56%,#3b2510 70%);overflow:hidden;padding:0;cursor:pointer}
+.critter{position:absolute;left:50%;bottom:-100%;transform:translateX(-50%);font-size:clamp(2.2rem,12vw,3.6rem);transition:bottom .12s ease-out;pointer-events:none;line-height:1}
+.hole.up .critter{bottom:14%}
+.hole.hit .critter{filter:grayscale(1) brightness(1.6);transform:translateX(-50%) scale(.85)}
+.float{position:absolute;top:10%;left:50%;transform:translateX(-50%);font-weight:800;animation:rise .6s forwards;pointer-events:none}
+@keyframes rise{to{top:-20%;opacity:0}}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../">← Arcade</a><span>🔨</span></div>
+<h1>Bop the Mole</h1>
+<div class="stats">
+  <div class="stat"><b id="score">0</b><span>Score</span></div>
+  <div class="stat"><b id="time">30</b><span>Seconds</span></div>
+  <div class="stat"><b id="best">0</b><span>Best</span></div>
+</div>
+<div class="wrap">
+  <div class="field" id="field"></div>
+  <div class="overlay" id="ov"><h2 id="ovTitle">Bop the Mole</h2><p class="hint" id="ovText">🐹 +1 &nbsp; ⭐ +5 &nbsp; 💣 −3<br>Tap or click, or use number keys 1–9.</p><button id="start">Play</button></div>
+</div>
+<p class="hint">Moles pop up faster as the clock runs down.</p>
+<script>
+const $=id=>document.getElementById(id), field=$('field');
+const holes=[]; const KEYMAP=['Digit7','Digit8','Digit9','Digit4','Digit5','Digit6','Digit1','Digit2','Digit3'];
+for(let i=0;i<9;i++){
+  const h=document.createElement('button'); h.className='hole'; h.setAttribute('aria-label','Hole '+(i+1));
+  h.innerHTML='<span class="critter"></span>'; h.addEventListener('pointerdown',e=>{e.preventDefault();bop(i)});
+  field.appendChild(h); holes.push({el:h,kind:null,timer:null});
+}
+let score,timeLeft,running=false,spawnTimer,clock;
+let best=0; try{best=+localStorage.getItem('mole-best')||0}catch(e){} $('best').textContent=best;
+const POINTS={mole:1,star:5,bomb:-3}, ICON={mole:'🐹',star:'⭐',bomb:'💣'};
+
+function start(){
+  score=0; timeLeft=30; running=true; $('score').textContent=0; $('time').textContent=30; $('ov').hidden=true;
+  holes.forEach(h=>hide(h));
+  clock=setInterval(()=>{timeLeft--; $('time').textContent=timeLeft; if(timeLeft<=0) end();},1000);
+  spawn();
+}
+function spawn(){
+  if(!running) return;
+  const free=holes.filter(h=>!h.kind);
+  if(free.length){
+    const h=free[Math.floor(Math.random()*free.length)], r=Math.random();
+    h.kind=r<.08?'star':r<.25?'bomb':'mole';
+    h.el.querySelector('.critter').textContent=ICON[h.kind];
+    h.el.classList.remove('hit'); h.el.classList.add('up');
+    const stay=Math.max(450,1100-(30-timeLeft)*20)*(h.kind==='star'?.7:1);
+    h.timer=setTimeout(()=>hide(h),stay);
+  }
+  spawnTimer=setTimeout(spawn,Math.max(320,800-(30-timeLeft)*16)*(0.6+Math.random()*0.6));
+}
+function hide(h){clearTimeout(h.timer); h.kind=null; h.el.classList.remove('up');}
+function bop(i){
+  const h=holes[i]; if(!running||!h.kind||h.el.classList.contains('hit')) return;
+  const pts=POINTS[h.kind]; score=Math.max(0,score+pts); $('score').textContent=score;
+  const f=document.createElement('span'); f.className='float'; f.textContent=(pts>0?'+':'')+pts;
+  f.style.color=pts>0?'var(--accent2)':'var(--danger)'; h.el.appendChild(f); setTimeout(()=>f.remove(),600);
+  h.el.classList.add('hit'); clearTimeout(h.timer); h.timer=setTimeout(()=>hide(h),180);
+}
+function end(){
+  running=false; clearInterval(clock); clearTimeout(spawnTimer); holes.forEach(hide);
+  let msg=`You scored ${score}.`;
+  if(score>best){best=score; $('best').textContent=best; msg+=' New best!'; try{localStorage.setItem('mole-best',best)}catch(e){}}
+  $('ovTitle').textContent="Time's up!"; $('ovText').textContent=msg; $('start').textContent='Play again';
+  $('ov').hidden=false; $('start').focus();
+}
+$('start').onclick=start;
+addEventListener('keydown',e=>{
+  const i=KEYMAP.indexOf(e.code); if(i>=0) bop(i);
+  const n=e.code.match(/^Numpad([1-9])$/); if(n) bop(KEYMAP.indexOf('Digit'+n[1]));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Games Arcade</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;width:100%;max-width:900px;margin-top:12px}
+.card{display:block;background:var(--panel);border-radius:var(--radius);padding:22px;text-decoration:none;color:var(--text);border:2px solid transparent;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--accent);outline:none}
+.card .icon{font-size:2.6rem}
+.card h2{margin:8px 0 4px}
+.card p{margin:0;color:var(--muted)}
+.card .best{margin-top:12px;font-size:.85rem;color:var(--accent2)}
+footer{margin-top:auto;padding-top:32px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>🕹️ Mini Games Arcade</h1>
+<p class="hint">Three quick games for your browser. Keyboard or touch, no install.</p>
+<div class="grid">
+  <a class="card" href="snake/"><div class="icon">🐍</div><h2>Snake</h2><p>Eat, grow, don't bite yourself. It gets faster.</p><div class="best" data-key="snake-best"></div></a>
+  <a class="card" href="memory/"><div class="icon">🃏</div><h2>Memory Flip</h2><p>Find all the matching pairs in as few moves as you can.</p><div class="best" data-key="memory-best"></div></a>
+  <a class="card" href="mole/"><div class="icon">🔨</div><h2>Bop the Mole</h2><p>30 seconds. Bop the moles, avoid the bombs.</p><div class="best" data-key="mole-best"></div></a>
+</div>
+<footer>Best scores are saved in this browser only.</footer>
+<script>
+document.querySelectorAll('.best').forEach(el=>{
+  let v=null; try{v=localStorage.getItem(el.dataset.key)}catch(e){}
+  if(v) el.textContent=(el.dataset.key==='memory-best'?'Best: '+v+' moves':'Best: '+v);
+});
+</script>
+</body>
+</html>

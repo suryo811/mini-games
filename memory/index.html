@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Flip</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+.wrap{position:relative;width:min(92vw,480px)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{aspect-ratio:1;perspective:600px;background:none;padding:0;border-radius:14px}
+.inner{position:relative;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
+.card.flipped .inner,.card.matched .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px;backface-visibility:hidden;font-size:clamp(1.8rem,9vw,2.8rem)}
+.back{background:linear-gradient(135deg,#3a3f7a,#24274a);color:var(--muted);font-size:1.4rem}
+.front{background:#f2f2ff;transform:rotateY(180deg)}
+.card.matched .front{background:var(--accent);animation:pop .4s}
+@keyframes pop{50%{transform:rotateY(180deg) scale(1.1)}}
+.bar{display:flex;justify-content:center;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../">← Arcade</a><span>🃏</span></div>
+<h1>Memory Flip</h1>
+<div class="stats">
+  <div class="stat"><b id="moves">0</b><span>Moves</span></div>
+  <div class="stat"><b id="time">0s</b><span>Time</span></div>
+  <div class="stat"><b id="best">–</b><span>Best</span></div>
+</div>
+<div class="wrap">
+  <div class="board" id="board"></div>
+  <div class="overlay" id="ov" hidden><h2>All pairs found! 🎉</h2><p class="hint" id="result"></p><button id="again">Play again</button></div>
+</div>
+<div class="bar"><button id="restart">New game</button></div>
+<p class="hint">Flip two cards at a time. Matching pairs stay face up.</p>
+<script>
+const EMOJI=['🍕','🚀','🐙','🌵','🎸','🦊','🍩','⚽','🌈','🐝','🎲','🍉'];
+const $=id=>document.getElementById(id);
+let first,lock,moves,matched,startTime,tick;
+let best=null; try{best=localStorage.getItem('memory-best')}catch(e){}
+if(best) $('best').textContent=best;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){
+  clearInterval(tick); first=null; lock=false; moves=0; matched=0; startTime=null;
+  $('moves').textContent=0; $('time').textContent='0s'; $('ov').hidden=true;
+  const picks=shuffle(EMOJI.slice()).slice(0,8);
+  const deck=shuffle([...picks,...picks]);
+  const board=$('board'); board.innerHTML='';
+  deck.forEach(e=>{
+    const b=document.createElement('button');
+    b.className='card'; b.dataset.e=e; b.setAttribute('aria-label','Hidden card');
+    b.innerHTML=`<div class="inner"><div class="face back">?</div><div class="face front">${e}</div></div>`;
+    b.onclick=()=>flip(b); board.appendChild(b);
+  });
+}
+function flip(card){
+  if(lock||card===first||card.classList.contains('matched')) return;
+  if(!startTime){startTime=Date.now(); tick=setInterval(()=>$('time').textContent=Math.floor((Date.now()-startTime)/1000)+'s',250);}
+  card.classList.add('flipped'); card.setAttribute('aria-label',card.dataset.e);
+  if(!first){first=card; return;}
+  moves++; $('moves').textContent=moves;
+  if(first.dataset.e===card.dataset.e){
+    first.classList.add('matched'); card.classList.add('matched'); first=null; matched++;
+    if(matched===8) win();
+  } else {
+    lock=true; const a=first; first=null;
+    setTimeout(()=>{[a,card].forEach(c=>{c.classList.remove('flipped');c.setAttribute('aria-label','Hidden card')}); lock=false;},750);
+  }
+}
+function win(){
+  clearInterval(tick);
+  const secs=Math.floor((Date.now()-startTime)/1000);
+  let msg=`${moves} moves in ${secs}s.`;
+  if(!best||moves<+best){best=moves; $('best').textContent=best; msg+=' New best!'; try{localStorage.setItem('memory-best',best)}catch(e){}}
+  $('result').textContent=msg; setTimeout(()=>{$('ov').hidden=false; $('again').focus();},400);
+}
+$('restart').onclick=newGame; $('again').onclick=newGame;
+newGame();
+</script>
+</body>
+</html>
